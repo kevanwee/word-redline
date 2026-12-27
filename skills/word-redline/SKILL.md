@@ -48,7 +48,8 @@ found in it.
    Read each one as it will stand once accepted: grammar, spacing, defined terms. Added or deleted
    clauses renumber the ones after them, so search the text for references to the old numbers and
    fix them in the same mark-up.
-7. **Tell the user** what was marked, clause by clause, what could not be marked, and anything
+7. **Tell the user** what was marked, clause by clause, with the number of tracked changes that
+   `apply` reports, what could not be marked, and anything
    that is their decision.
 
 A change list from `playbook-as-code` can be used as it is. An item with no `find` text is a

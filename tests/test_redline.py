@@ -114,6 +114,11 @@ class ApplyTests(RedlineTest):
         self.assertEqual(rejected[2], CAP)
         self.assertEqual(accepted[2], CAP.replace("twelve (12)", "six (6)"))
 
+    def test_the_report_counts_the_changes_the_reader_will_see(self):
+        text = self.apply([{"find": "The Supplier's liability is capped at twelve (12) months",
+                            "replace": "The Vendor's liability is capped at six (6) months", "comment": "Agreed."}])
+        self.assertIn("1 edits, which make 2 tracked changes, and 1 comments", text)
+
     def test_the_comment_is_anchored_registered_and_attributed(self):
         self.apply([{"find": "email", "comment": "Is email enough?"}])
         self.assertIn("Is email enough?", self.xml("word/comments.xml"))

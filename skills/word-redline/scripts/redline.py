@@ -783,8 +783,9 @@ def command_apply(args):
     if result.view(lambda el: value(el, "id") in ours) != before:
         Path(args.output).unlink()
         raise Refused("nothing was written: rejecting the changes would not give back the original text")
-    print(f"Wrote {args.output}: {len(placed) + len(added)} changes as {args.author}, "
-          f"{editor.next_comment - editor.first_comment} with comments.")
+    tracked = sum(any(value(el, "id") in ours for el in c.elements) for c in result.changes())
+    print(f"Wrote {args.output} as {args.author}: {len(placed) + len(added)} edits, which make {tracked} tracked changes, "
+          f"and {editor.next_comment - editor.first_comment} comments.")
     print("Rejecting them gives back the text of the original.\n")
     for number in sorted(touched):
         print(f"P{number} | {doc.place(touched[number])} | {marked_text(touched[number].node)}")
