@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "word-redline",
+  "description": "Write tracked changes and comments in Word contracts, and account for every change in the other side's mark-up.",
+  "author": {
+    "name": "Kevan Wee"
+  },
+  "repository": "https://github.com/kevanwee/word-redline",
+  "license": "MIT"
+}
