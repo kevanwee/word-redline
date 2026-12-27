@@ -57,6 +57,11 @@ See [SKILL.md](skills/word-redline/SKILL.md) for the format of a change and the 
 python -m unittest discover -s tests -v
 ```
 
+## Related
+
+[playbook-as-code](https://github.com/kevanwee/playbook-as-code) assesses a contract against a negotiation
+playbook and produces a change list that this skill can apply.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
