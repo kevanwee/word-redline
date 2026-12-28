@@ -14,7 +14,7 @@ from xml.etree import ElementTree
 from xml.parsers.expat import ExpatError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from docx_text import W, _Numbering  # noqa: E402  constraint: isolated mode leaves the script folder off the path
+from docx_text import W, _Numbering, docx_hidden  # noqa: E402  constraint: isolated mode leaves the script folder off the path
 
 COMMENTS_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments"
 COMMENTS_CONTENT = "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"
@@ -794,10 +794,16 @@ def command_apply(args):
         for heading, text, _ in items:
             print("  {+" + f"{heading} {text}".strip() + "+}")
     print("\n".join(notes))
+    show_hidden(args.output)
+
+
+def show_hidden(path):
+    print("".join(f"{line}\n" for line in docx_hidden(path)), end="")
 
 
 def command_read(args):
     doc = WordFile(args.file)
+    show_hidden(args.file)
     for p in doc.paragraphs:
         if p.text.strip() and not p.contents:
             print(f"P{p.number} | {p.label or '-'} | {' '.join(p.text.split())}")
@@ -816,6 +822,7 @@ def numbered(doc):
 
 def command_list(args):
     doc = WordFile(args.file)
+    show_hidden(args.file)
     changes = numbered(doc)
     people = Counter(c.author or "no name" for c in changes.values())
     print(f"{len(changes)} changes, made up of {sum(len(c.elements) for c in changes.values())} tracked elements"
@@ -869,6 +876,7 @@ def alters_words(change):
 
 def command_compare(args):
     sent, received = WordFile(args.sent), WordFile(args.received)
+    show_hidden(args.received)
     known = {(c.author, c.date) for c in sent.changes()}
     undo = theirs_only(known)
     pairs = [("main text", sent.view(accept_all), received.view(undo))]

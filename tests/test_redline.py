@@ -104,6 +104,73 @@ class RedlineTest(unittest.TestCase):
                 if el.parentNode.localName != "rPr"]
 
 
+class HiddenTextTests(RedlineTest):
+    CASES = (
+        ("hidden by direct formatting", para(run("Capped, "), run("not ", "<w:vanish/>"), run("uncapped.")), "not"),
+        ("hidden by its style", para(run("Ten years."), style="Quiet"), "Ten years."),
+        ("white on a white page", para(run("Ten years.", '<w:color w:val="FFFFFF"/>')), "Ten years."),
+        ("black on a black highlight",
+         para(run("Ten years.", '<w:color w:val="000000"/><w:highlight w:val="black"/>')), "Ten years."),
+        ("one point type", para(run("Ten years.", '<w:sz w:val="2"/>')), "Ten years."),
+        ("split between two runs",
+         para(run("Ten ", "<w:vanish/>"), run("years.", "<w:vanish/>")), '"Ten years."'),
+        ("tracked insertion", para(tracked("ins", run("Ten years.", "<w:vanish/>"))), "Ten years."),
+        ("zero-width space", para(run("inde\u200bmnity")), "inde\\u200bmnity"),
+        ("Cyrillic letter in a Latin word", para(run("L\u0456ability")), "L\\u0456ability"),
+        ("private characters", para(run("\ue001\ue002\ue003")), "private characters"))
+    VISIBLE = (
+        ("vanish switched off", para(run("Plain.", '<w:vanish w:val="0"/>'))),
+        ("white on a dark highlight", para(run("Plain.", '<w:color w:val="FFFFFF"/><w:highlight w:val="black"/>'))),
+        ("white in a dark cell",
+         '<w:tbl><w:tr><w:tc><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="1F3864"/></w:tcPr>'
+         + para(run("Plain.", '<w:color w:val="FFFFFF"/>')) + "</w:tc></w:tr></w:tbl>"),
+        ("white where the table style is dark",
+         '<w:tbl><w:tblPr><w:tblStyle w:val="Dark"/></w:tblPr><w:tr><w:tc>'
+         + para(run("Plain.", '<w:color w:val="FFFFFF"/>')) + "</w:tc></w:tr></w:tbl>"),
+        ("hidden punctuation", para(run("Plain."), run(" | ", "<w:vanish/>"))),
+        ("grey but readable", para(run("Plain.", '<w:color w:val="A6A6A6"/>'))),
+        ("deleted hidden text", para(tracked("del", run("Gone.", "<w:vanish/>", "delText")))),
+        ("Greek word", para(run("\u03bd\u03cc\u03bc\u03bf\u03c2"))))
+    STYLES = part("styles", '<w:style w:type="paragraph" w:styleId="Quiet"><w:rPr><w:vanish/></w:rPr></w:style>'
+                  '<w:style w:type="table" w:styleId="Dark"><w:tblStylePr w:type="firstRow"><w:tcPr>'
+                  '<w:shd w:val="clear" w:fill="000000"/></w:tcPr></w:tblStylePr></w:style>')
+
+    def read(self, body, **extra):
+        return self.cli("read", self.docx([body], extra={"word/styles.xml": self.STYLES, **extra}))
+
+    def test_text_a_reader_cannot_see_is_reported(self):
+        for name, body, quoted in self.CASES:
+            with self.subTest(name):
+                warned = self.read(body)
+                self.assertIn("WARNING", warned)
+                self.assertIn(quoted, warned)
+
+    def test_text_a_reader_can_see_is_not_reported(self):
+        for name, body in self.VISIBLE:
+            with self.subTest(name):
+                self.assertNotIn("WARNING", self.read(body))
+
+    def test_hidden_text_in_a_footer_is_reported(self):
+        footer = part("ftr", para(run("Ten years.", "<w:vanish/>")))
+        self.assertIn("Ten years.", self.read(para(run("Plain.")), **{"word/footer1.xml": footer}))
+
+    def test_a_font_carried_by_the_file_is_reported(self):
+        fonts = part("fonts", '<w:font w:name="Odd Serif"><w:embedRegular/></w:font><w:font w:name="Arial"/>')
+        warned = self.read(para(run("Plain.")), **{"word/fontTable.xml": fonts})
+        self.assertIn("1 font(s): Odd Serif.", warned)
+
+    def test_every_command_that_reads_a_file_warns(self):
+        body = [para(run("Capped, "), run("not ", "<w:vanish/>"), run("uncapped."))]
+        source = self.docx(body)
+        self.assertIn("WARNING", self.cli("list", source))
+        self.assertIn("WARNING", self.cli("compare", self.docx(body, name="sent.docx"), source))
+        self.assertIn("WARNING", self.apply([{"find": "uncapped", "comment": "Why?"}], body=body))
+
+    def test_a_long_list_says_how_many_were_left_out(self):
+        body = "".join(para(run(f"Hidden {i}.", "<w:vanish/>")) for i in range(23))
+        self.assertIn("3 more hidden passages", self.read(body))
+
+
 class ApplyTests(RedlineTest):
     def test_an_edit_across_runs_marks_only_the_words_that_changed(self):
         self.apply([{"find": "liability is capped at twelve (12) months", "replace": "liability is capped at six (6) months",
